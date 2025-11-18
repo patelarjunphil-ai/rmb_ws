@@ -113,52 +113,50 @@ export function initProductsPage(app) {
     function handleImageUpload(event) {
         const file = event.target.files[0];
         if (file) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                imagePreview.src = e.target.result;
-                imageUrlStorage.value = e.target.result;
-            };
-            reader.readAsDataURL(file);
+            imagePreview.src = URL.createObjectURL(file);
         }
     }
 
-    function handleFormSubmit(event) {
+    async function handleFormSubmit(event) {
         event.preventDefault();
+        const formData = new FormData();
+        formData.append('id', productIdInput.value);
+        formData.append('name', productNameInput.value);
+        formData.append('price', productPriceInput.value);
+        formData.append('category', productCategoryInput.value);
+        formData.append('status', productStatusInput.value);
+        formData.append('description', productDescriptionInput.value);
 
-        const id = productIdInput.value;
         const settings = [];
         if (settingFeatured.checked) settings.push('Featured');
         if (settingOnSale.checked) settings.push('On Sale');
+        formData.append('settings', settings);
 
-        const productData = {
-            name: productNameInput.value,
-            price: parseFloat(productPriceInput.value),
-            category: productCategoryInput.value,
-            description: productDescriptionInput.value,
-            imageUrl: imageUrlStorage.value,
-            status: productStatusInput.value,
-            settings: settings,
-            imgWidth: parseInt(imageWidthInput.value) || null,
-            imgHeight: parseInt(imageHeightInput.value) || null,
-        };
+        formData.append('imgWidth', imageWidthInput.value);
+        formData.append('imgHeight', imageHeightInput.value);
 
-        if (id) {
-            const index = app.products.findIndex(p => p.id == id);
-            if (index !== -1) {
-                app.products[index] = { ...app.products[index], ...productData };
-                app.showNotification('Product updated successfully!', 'success');
-            }
-        } else {
-            productData.id = Date.now();
-            if (!productData.imageUrl) {
-                productData.imageUrl = `https://placehold.co/400x400/e2e8f0/333?text=${productData.name.substring(0, 10)}`;
-            }
-            app.products.push(productData);
-            app.showNotification('Product added successfully!', 'success');
+        if (productImageInput.files[0]) {
+            formData.append('image', productImageInput.files[0]);
         }
 
-        closeProductModal();
-        renderTable();
+        try {
+            const response = await fetch('/products/save', {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+            if (result.success) {
+                app.showNotification('Product saved successfully!', 'success');
+                // This is a simple way to refresh the data. A more robust solution
+                // might fetch the updated product list and re-render.
+                window.location.reload();
+            } else {
+                app.showNotification('Error saving product.', 'error');
+            }
+        } catch (error) {
+            console.error('Error submitting form:', error);
+            app.showNotification('An unexpected error occurred.', 'error');
+        }
     }
 
     function openViewModal(id) {
