@@ -1,0 +1,7 @@
+1. dashboard
+2. pos
+3. products
+4. profile
+5. settings
+6. stocks
+7. users
